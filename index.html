@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Super Matemática com Confetes! 🎉</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&display=swap');
+
+        body {
+            background-color: #f0faff;
+            font-family: 'Fredoka One', cursive;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            color: #333;
+            overflow-x: hidden;
+        }
+
+        h1 {
+            color: #ff6b6b;
+            text-shadow: 3px 3px 0px #fff;
+            font-size: clamp(2rem, 8vw, 3.5rem);
+            margin-bottom: 10px;
+        }
+
+        .placar {
+            background: #fff;
+            padding: 10px 30px;
+            border-radius: 50px;
+            border: 4px solid #ffcc33;
+            margin-bottom: 25px;
+            font-size: 1.4rem;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            max-width: 900px;
+            width: 100%;
+        }
+
+        .card {
+            background: white;
+            border-radius: 25px;
+            padding: 25px;
+            box-shadow: 0 8px 0 #ddd;
+            border: 4px solid #ffcc33;
+            text-align: center;
+            transition: transform 0.2s;
+        }
+
+        .pergunta {
+            font-size: 2.8rem;
+            margin-bottom: 15px;
+            color: #4834d4;
+        }
+
+        input {
+            width: 90px;
+            font-size: 2.2rem;
+            border: 4px solid #eee;
+            border-radius: 15px;
+            text-align: center;
+            font-family: 'Fredoka One', cursive;
+            color: #ff4757;
+            outline: none;
+        }
+
+        .emoji { font-size: 2.5rem; display: block; margin-bottom: 5px; }
+
+        .btn-conferir {
+            margin-top: 40px;
+            padding: 18px 60px;
+            font-size: 2rem;
+            background-color: #2ed573;
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 8px 0 #219653;
+            font-family: 'Fredoka One', cursive;
+        }
+
+        .btn-conferir:active { transform: translateY(4px); box-shadow: 0 2px 0 #219653; }
+
+        /* Modal e Animação */
+        #modal-parabens {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.7);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(5px);
+        }
+
+        .modal-content {
+            background: white;
+            padding: 40px;
+            border-radius: 40px;
+            text-align: center;
+            border: 8px solid #ffcc33;
+            max-width: 400px;
+            animation: pop 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes pop {
+            from { transform: scale(0.5); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .btn-proximo {
+            background: #6c5ce7;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.5rem;
+            border-radius: 30px;
+            cursor: pointer;
+            font-family: 'Fredoka One', cursive;
+            box-shadow: 0 5px 0 #4834d4;
+            margin-top: 20px;
+        }
+
+        .acertou { background-color: #c6f6d5 !important; border-color: #2ed573 !important; }
+        .errou { background-color: #fed7d7 !important; border-color: #ff4757 !important; }
+    </style>
+</head>
+<body>
+
+    <h1>Mestre da Matemática! 🚀</h1>
+    <div class="placar">Nível Atual: <span id="nivel">1</span></div>
+
+    <div class="container" id="jogo"></div>
+
+    <button class="btn-conferir" onclick="verificar()">Conferir! ✨</button>
+
+    <div id="modal-parabens">
+        <div class="modal-content">
+            <div style="font-size: 5rem;">🏆</div>
+            <h2 style="font-size: 2.5rem; color: #ff6b6b; margin: 10px 0;">SENSACIONAL!</h2>
+            <p style="font-size: 1.3rem;">Você é um gênio da matemática!</p>
+            <button class="btn-proximo" onclick="proximoNivel()">Jogar de Novo ➔</button>
+        </div>
+    </div>
+
+    <script>
+        let nivel = 1;
+        let respostasCorretas = [];
+        const emojis = ['🍎', '🦖', '⭐', '🍦', '🎈', '🐱', '🚗', '🍕', '🚀', '🌈', '🦁', '🐝'];
+
+        function dispararConfetes() {
+            var duration = 3 * 1000;
+            var end = Date.now() + duration;
+
+            (function frame() {
+                confetti({
+                    particleCount: 5,
+                    angle: 60,
+                    spread: 55,
+                    origin: { x: 0 },
+                    colors: ['#ff6b6b', '#ffcc33', '#2ed573', '#6c5ce7']
+                });
+                confetti({
+                    particleCount: 5,
+                    angle: 120,
+                    spread: 55,
+                    origin: { x: 1 },
+                    colors: ['#ff6b6b', '#ffcc33', '#2ed573', '#6c5ce7']
+                });
+
+                if (Date.now() < end) {
+                    requestAnimationFrame(frame);
+                }
+            }());
+        }
+
+        function gerarContas() {
+            const container = document.getElementById('jogo');
+            container.innerHTML = '';
+            respostasCorretas = [];
+
+            for (let i = 0; i < 6; i++) {
+                let maxNum = 10 + (nivel * 2); 
+                let n1 = Math.floor(Math.random() * maxNum) + 1;
+                let n2 = Math.floor(Math.random() * maxNum) + 1;
+                let operacao = Math.random() > 0.5 ? '+' : '-';
+                
+                if (operacao === '-' && n1 < n2) [n1, n2] = [n2, n1];
+
+                let resultado = operacao === '+' ? n1 + n2 : n1 - n2;
+                respostasCorretas.push(resultado);
+
+                const card = document.createElement('div');
+                card.className = `card`;
+                card.style.borderColor = `hsl(${Math.random() * 360}, 70%, 60%)`;
+                card.innerHTML = `
+                    <span class="emoji">${emojis[Math.floor(Math.random()*emojis.length)]}</span>
+                    <div class="pergunta">${n1} ${operacao} ${n2} =</div>
+                    <input type="number" id="input-${i}">
+                `;
+                container.appendChild(card);
+            }
+        }
+
+        function verificar() {
+            let acertos = 0;
+            const inputs = document.querySelectorAll('input');
+
+            inputs.forEach((input, index) => {
+                if (parseInt(input.value) === respostasCorretas[index]) {
+                    input.className = 'acertou';
+                    acertos++;
+                } else {
+                    input.className = 'errou';
+                }
+            });
+
+            if (acertos === 6) {
+                document.getElementById('modal-parabens').style.display = 'flex';
+                dispararConfetes();
+            }
+        }
+
+        function proximoNivel() {
+            document.getElementById('modal-parabens').style.display = 'none';
+            nivel++;
+            document.getElementById('nivel').innerText = nivel;
+            gerarContas();
+            window.scrollTo(0,0);
+        }
+
+        gerarContas();
+    </script>
+
+</body>
+</html>
